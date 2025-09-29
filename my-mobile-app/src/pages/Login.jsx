@@ -1,11 +1,41 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom"; // <-- import navigate
-import hideIcon from "../assets/hide.png"; 
-import backIcon from "../assets/back.png"; 
+import { useNavigate } from "react-router-dom";
+import { login } from "../api/auth"; // <-- import backend API
+import hideIcon from "../assets/hide.png";
+import backIcon from "../assets/back.png";
 
 export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const navigate = useNavigate(); // <-- use navigate
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      alert("Please enter email and password");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const data = await login(email, password); // call backend
+      console.log("Login success:", data);
+
+      // Save token for future requests
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+      }
+
+      // Navigate to Home page
+      navigate("/home");
+    } catch (err) {
+      console.error(err);
+      alert("Invalid email or password");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="w-screen h-screen relative bg-white font-poppins px-8">
@@ -15,7 +45,7 @@ export default function Login() {
         alt="Back"
         className="absolute cursor-pointer"
         style={{ left: "11px", top: "56px", width: "24px", height: "24px" }}
-        onClick={() => navigate("/")} // <-- back to Splash
+        onClick={() => navigate("/")}
       />
 
       {/* "Welcome Back!" */}
@@ -37,6 +67,8 @@ export default function Login() {
       <input
         type="email"
         placeholder="Email Address"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
         className="absolute top-[365px] left-[29px] w-[355px] h-[51px] rounded-lg px-4 text-black placeholder-black"
         style={{ backgroundColor: "rgba(54, 87, 10, 0.2)", fontSize: "15px" }}
       />
@@ -45,6 +77,8 @@ export default function Login() {
       <input
         type={showPassword ? "text" : "password"}
         placeholder="Password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
         className="absolute top-[441px] left-[29px] w-[355px] h-[51px] rounded-lg px-4 text-black placeholder-black"
         style={{ backgroundColor: "rgba(54, 87, 10, 0.2)", fontSize: "15px" }}
       />
@@ -60,21 +94,22 @@ export default function Login() {
       <button
         className="absolute left-[29px] top-[531px] w-[355px] h-[51px] rounded-lg text-white font-bold"
         style={{ backgroundColor: "black", fontSize: "15px" }}
-        onClick={() => alert("Login clicked")}
+        onClick={handleLogin}
+        disabled={loading}
       >
-        Login
+        {loading ? "Logging in..." : "Login"}
       </button>
 
       {/* "Forgot password?" */}
       <p
         className="absolute left-[148px] top-[599px] text-[12px] font-bold text-[#36570A] cursor-pointer"
         style={{ width: "113px", height: "19px" }}
-        onClick={() => alert("Forgot password clicked")}
+        onClick={() => navigate("/forgot")}
       >
         Forgot password?
       </p>
 
-      {/* "Don't have an account yet? Sign up here." */}
+      {/* "Don't have an account yet?" */}
       <p
         className="absolute left-[65px] top-[757px] text-[13px] text-black"
         style={{ width: "281px", height: "19px" }}
@@ -82,7 +117,7 @@ export default function Login() {
         Don't have an account yet?{" "}
         <span
           className="underline cursor-pointer font-semibold"
-          onClick={() => navigate("/signup")} // <-- navigate to Signup
+          onClick={() => navigate("/signup")}
         >
           Sign up here.
         </span>

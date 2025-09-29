@@ -1,24 +1,49 @@
 import React, { useRef, useState, useEffect } from "react";
 import backIcon from "../assets/back.png";
+import { useLocation, useNavigate } from "react-router-dom";
+import { sendCode, verifyCode } from "../api/auth";
 
-export default function BackButtonOnly() {
+export default function Verify() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Email passed from Signup page
+  const emailFromSignup = location.state?.email || "";
+
+  // Input refs for 4-digit code
   const input1 = useRef(null);
   const input2 = useRef(null);
   const input3 = useRef(null);
   const input4 = useRef(null);
 
-  // Timer state in seconds (3 minutes)
-  const [timer, setTimer] = useState(10);
+  // Timer in seconds (3 minutes)
+  const [timer, setTimer] = useState(180);
   const [showPopup, setShowPopup] = useState(false);
+  const [email, setEmail] = useState(emailFromSignup);
 
-  // Temporary email field
-  const [email, setEmail] = useState(""); // editable for now
+  // Auto-send verification code on page load
+  useEffect(() => {
+    if (email) {
+      handleSendCode();
+    }
+  }, [email]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (timer > 0) {
+      const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
+      return () => clearInterval(interval);
+    } else {
+      setShowPopup(true);
+    }
+  }, [timer]);
+
+  const minutes = Math.floor(timer / 60);
+  const seconds = timer % 60;
 
   // Handle input auto-focus
   const handleChange = (e, nextInput) => {
-    if (e.target.value.length === 1 && nextInput) {
-      nextInput.current.focus();
-    }
+    if (e.target.value.length === 1 && nextInput) nextInput.current.focus();
   };
 
   const handleKeyDown = (e, prevInput) => {
@@ -27,31 +52,35 @@ export default function BackButtonOnly() {
     }
   };
 
-  // Countdown effect
-  useEffect(() => {
-    if (timer > 0) {
-      const interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
-      }, 1000);
-      return () => clearInterval(interval);
-    } else {
-      setShowPopup(true);
+  // Send code
+  const handleSendCode = async () => {
+    try {
+      await sendCode(email);
+      setTimer(180);
+      setShowPopup(false);
+      alert("Verification code sent to your email!");
+    } catch (err) {
+      console.error(err);
+      alert("Failed to send code. Try again.");
     }
-  }, [timer]);
-
-  // Format timer as MM:SS
-  const minutes = Math.floor(timer / 60);
-  const seconds = timer % 60;
-
-  // Handle popup buttons
-  const handleResendYes = () => {
-    alert("Resend clicked");
-    setTimer(180); // Reset timer
-    setShowPopup(false);
   };
 
-  const handleResendCancel = () => {
-    setShowPopup(false);
+  // Confirm code
+  const handleConfirm = async () => {
+    const code = `${input1.current.value}${input2.current.value}${input3.current.value}${input4.current.value}`;
+    if (code.length !== 4) {
+      alert("Please enter the 4-digit code");
+      return;
+    }
+
+    try {
+      await verifyCode(email, code);
+      alert("Email verified successfully!");
+      navigate("/login"); // redirect after verification
+    } catch (err) {
+      console.error(err);
+      alert("Invalid or expired code");
+    }
   };
 
   return (
@@ -62,26 +91,19 @@ export default function BackButtonOnly() {
         alt="Back"
         className="absolute cursor-pointer"
         style={{ left: "11px", top: "56px", width: "24px", height: "24px" }}
-        onClick={() => alert("Back clicked")}
+        onClick={() => navigate(-1)}
       />
 
-      {/* "Verification Code" text */}
-      <h1
-        className="absolute font-bold text-black"
-        style={{ left: "22px", top: "216px", width: "286px", height: "48px", fontSize: "32px" }}
-      >
+      {/* Header */}
+      <h1 className="absolute font-bold text-black" style={{ left: "22px", top: "216px", width: "286px", height: "48px", fontSize: "32px" }}>
         Verification Code
       </h1>
 
-      {/* "We have sent the code verification to" text */}
-      <p
-        className="absolute text-black"
-        style={{ left: "25px", top: "271px", width: "281px", height: "18px", fontSize: "12px" }}
-      >
+      <p className="absolute text-black" style={{ left: "25px", top: "271px", width: "281px", height: "18px", fontSize: "12px" }}>
         We have sent the code verification to
       </p>
 
-      {/* Temporary editable email field */}
+      {/* Display email */}
       <input
         type="text"
         value={email}
@@ -97,10 +119,9 @@ export default function BackButtonOnly() {
           border: "none",
           outline: "none",
         }}
-        placeholder="laplap.mariel05@edu.ph"
       />
 
-      {/* "Change email address?" text */}
+      {/* Change email */}
       <p
         className="absolute text-[#36570A] font-semibold underline cursor-pointer"
         style={{ left: "208px", top: "294px", width: "164px", height: "18px", fontSize: "12px" }}
@@ -109,11 +130,12 @@ export default function BackButtonOnly() {
         Change email address?
       </p>
 
-      {/* Verification code inputs */}
+      {/* 4-digit inputs */}
       {[input1, input2, input3, input4].map((ref, idx) => {
         const leftPositions = ["47px", "133px", "219px", "305px"];
         const prevInput = idx > 0 ? [input1, input2, input3][idx - 1] : null;
         const nextInput = idx < 3 ? [input2, input3, input4][idx] : null;
+
         return (
           <input
             key={idx}
@@ -136,7 +158,7 @@ export default function BackButtonOnly() {
         );
       })}
 
-      {/* Grouped "Resend code after:" text and timer */}
+      {/* Timer */}
       <div className="absolute flex justify-center items-center" style={{ left: 0, right: 0, top: "502px" }}>
         <span className="text-black" style={{ fontSize: "12px", marginRight: "4px" }}>
           Resend code after:
@@ -150,34 +172,24 @@ export default function BackButtonOnly() {
       <button
         className="absolute rounded-lg text-white font-bold"
         style={{ left: "63px", top: "572px", width: "286px", height: "53px", backgroundColor: "black", fontSize: "16px" }}
-        onClick={() => alert("Confirm clicked")}
+        onClick={handleConfirm}
       >
         Confirm
       </button>
 
-      {/* Resend button (disabled until timer = 0) */}
+      {/* Resend button */}
       <button
         className="absolute rounded-lg font-bold"
-        style={{
-          left: "63px",
-          top: "643px",
-          width: "286px",
-          height: "53px",
-          backgroundColor: "rgba(54, 87, 10, 0.2)",
-          fontSize: "16px",
-        }}
-        onClick={() => alert("Resend clicked")}
+        style={{ left: "63px", top: "643px", width: "286px", height: "53px", backgroundColor: "rgba(54, 87, 10, 0.2)", fontSize: "16px" }}
+        onClick={handleSendCode}
         disabled={timer > 0}
       >
         Resend
       </button>
 
-      {/* Popup */}
+      {/* Popup for timer expired */}
       {showPopup && (
-        <div
-          className="absolute w-screen h-screen flex justify-center items-center bg-black bg-opacity-50"
-          style={{ top: 0, left: 0 }}
-        >
+        <div className="absolute w-screen h-screen flex justify-center items-center bg-black bg-opacity-50" style={{ top: 0, left: 0 }}>
           <div className="bg-white rounded-lg p-3 flex flex-col items-center">
             <p className="text-black mb-4" style={{ fontSize: "10px" }}>
               Do you want to resend a new code?
@@ -186,14 +198,14 @@ export default function BackButtonOnly() {
               <button
                 className="rounded-lg text-white font-bold"
                 style={{ width: "120px", height: "40px", backgroundColor: "black" }}
-                onClick={handleResendYes}
+                onClick={handleSendCode}
               >
                 Yes
               </button>
               <button
                 className="rounded-lg"
                 style={{ width: "120px", height: "40px", backgroundColor: "rgba(54, 87, 10, 0.2)" }}
-                onClick={handleResendCancel}
+                onClick={() => setShowPopup(false)}
               >
                 Cancel
               </button>

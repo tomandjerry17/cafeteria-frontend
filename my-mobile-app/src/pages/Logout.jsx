@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import backIcon from "../assets/back.png";
 import homeIcon from "../assets/home.png";
 import cartIcon from "../assets/cart.png";
@@ -7,6 +8,19 @@ import personIcon from "../assets/person.png";
 import orderIcon from "../assets/order.png";
 
 export default function AccountPage() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    const confirmLogout = window.confirm("Are you sure you want to log out?");
+    if (!confirmLogout) return;
+
+    // Remove JWT token from localStorage
+    localStorage.removeItem("token");
+
+    // Redirect to login page
+    navigate("/login");
+  };
+
   return (
     <div className="w-screen h-screen relative bg-white font-poppins">
       {/* Back button */}
@@ -20,9 +34,9 @@ export default function AccountPage() {
           padding: 0,
           border: "none",
           background: "transparent",
-          zIndex: 10, // make sure it is on top
+          zIndex: 10,
         }}
-        onClick={() => alert("Back clicked")}
+        onClick={() => navigate(-1)}
       >
         <img
           src={backIcon}
@@ -41,7 +55,7 @@ export default function AccountPage() {
           margin: "0 auto",
           fontSize: "18px",
           color: "#000",
-          pointerEvents: "none", // prevents blocking the button
+          pointerEvents: "none",
         }}
       >
         Account
@@ -60,7 +74,7 @@ export default function AccountPage() {
           color: "black",
           fontSize: "14px",
         }}
-        onClick={() => alert("Log out clicked")}
+        onClick={handleLogout}
       >
         Log out
       </button>
@@ -82,7 +96,7 @@ export default function AccountPage() {
       <button
         className="absolute"
         style={{ left: "42px", top: "781px", width: "32px", height: "34px" }}
-        onClick={() => alert("Home clicked")}
+        onClick={() => navigate("/home")}
       >
         <img src={homeIcon} alt="Home" className="w-full h-full" />
       </button>

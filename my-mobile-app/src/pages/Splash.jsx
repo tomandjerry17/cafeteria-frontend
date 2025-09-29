@@ -1,14 +1,19 @@
 import React from "react";
+import { useNavigate } from "react-router-dom"; // for page routing
 import splashImage from "../assets/splash.png";
 import logo1 from "../assets/logo1.png"; // Google logo
 import logo2 from "../assets/logo2.png"; // Facebook logo
 
 export default function Splash() {
-  // Click handlers show alerts only
-  const handleGetStarted = () => alert("Get Started clicked!");
-  const handleGoogle = () => alert("Continue with Google clicked!");
-  const handleFacebook = () => alert("Continue with Facebook clicked!");
-  const handleLogin = () => alert("Log in clicked!");
+  const navigate = useNavigate();
+
+  // Real navigation handlers
+  const handleGetStarted = () => navigate("/signup");
+  const handleLogin = () => navigate("/login");
+
+  // Placeholder: wire to backend OAuth later
+  const handleGoogle = () => alert("Google login not implemented yet!");
+  const handleFacebook = () => alert("Facebook login not implemented yet!");
 
   return (
     <div className="w-screen h-screen relative overflow-hidden bg-black font-poppins">
@@ -26,11 +31,11 @@ export default function Splash() {
         style={{
           background: `linear-gradient(
             to top,
-            #6A972E 0%,         
+            #6A972E 0%,
             rgba(106, 151, 46, 0.9) 40%,
             rgba(106, 151, 46, 0.6) 60%,
             rgba(106, 151, 46, 0.3) 80%,
-            rgba(106, 151, 46, 0) 100% 
+            rgba(106, 151, 46, 0) 100%
           )`,
         }}
       />
@@ -68,7 +73,7 @@ export default function Splash() {
       {/* Extra texts - centered with lines */}
       <div className="absolute z-30 left-1/2 top-[550px] w-[281px] -translate-x-1/2 flex items-center">
         <div className="flex-grow border-t border-white"></div>
-        <span className="mx-2 text-[13px] text-white text-center cursor-pointer" onClick={() => alert("Social sign up clicked!")}>
+        <span className="mx-2 text-[13px] text-white text-center cursor-pointer">
           or use social sign up
         </span>
         <div className="flex-grow border-t border-white"></div>
